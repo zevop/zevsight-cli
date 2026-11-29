@@ -1,6 +1,6 @@
 {
   "name": "@zevsight/cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "zevsight: ZevSight from the command line. Search and tail logs, send lines from stdin, ping heartbeats from cron, and act on alerts.",
   "type": "module",
   "bin": {
