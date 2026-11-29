@@ -1,0 +1,66 @@
+{
+  "name": "@zevsight/cli",
+  "version": "0.1.0",
+  "description": "zevsight: ZevSight from the command line. Search and tail logs, send lines from stdin, ping heartbeats from cron, and act on alerts.",
+  "type": "module",
+  "bin": {
+    "zevsight": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zevop/zevsight-cli.git"
+  },
+  "homepage": "https://docs.zevsight.com/tools/cli",
+  "scripts": {
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
+    "dev": "tsx src/index.ts",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:integration": "ZS_INTEGRATION=1 vitest run tests/integration.test.ts",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "zevsight",
+    "cli",
+    "logs",
+    "live-tail",
+    "observability",
+    "heartbeat",
+    "cron",
+    "alerts",
+    "incidents"
+  ],
+  "author": "Zevop Inc.",
+  "license": "MIT",
+  "dependencies": {
+    "chalk": "^5.4.1",
+    "commander": "^13.1.0",
+    "conf": "^13.1.0",
+    "open": "^10.2.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@types/node": "^22.10.0",
+    "@types/ws": "^8.5.13",
+    "eslint": "^9.17.0",
+    "tsx": "^4.19.2",
+    "typescript": "~5.9.0",
+    "typescript-eslint": "^8.19.0",
+    "vitest": "^3.2.0"
+  }
+}
