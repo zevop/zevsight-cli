@@ -56,6 +56,15 @@ beforeAll(async () => {
       }
       if (url.pathname === `/v1/alerts/${ALERT}/snooze`) return send(200, { alert: { id: ALERT, state: 'firing', rule: { name: 'Checkout errors' }, snoozed_until: '2026-11-29T11:00:00Z' } });
       if (url.pathname === '/v1/incidents/inc_42/notes') return send(201, { id: 'iev_1', incident_id: 'inc_42', alert_id: ALERT, at: '2026-11-29T10:00:00Z', author: 'API key · ops (created by Ada Obi)' });
+      if (url.pathname === '/v1/checks/status')
+        return send(200, { checks: [{ check_id: 'chk_api', name: 'Checkout API', kind: 'http', target: 'https://api.shop.test/health', service: 'api', environment: 'production', state: 'degraded', since: '2026-11-29T09:00:00Z', regions: {}, uptime: { '24h': 99.5 }, latency: { p50_ms: 80, p95_ms: 200 }, last_result_at: null }] });
+      if (url.pathname === '/v1/heartbeats/status')
+        return send(200, {
+          heartbeats: [
+            { heartbeat_id: 'hb_ok', name: 'Hourly sync', service: 'sync', environment: 'production', state: 'up', last_ping_at: new Date(Date.now() - 600_000).toISOString(), last_ping_status: 'ok', next_expected_at: new Date(Date.now() + 3_000_000).toISOString(), expected_interval_s: 3600, grace_s: 300 },
+            { heartbeat_id: 'hb_late', name: 'Nightly backup', service: 'backup', environment: 'production', state: 'late', last_ping_at: '2026-11-27T02:00:00Z', last_ping_status: 'ok', next_expected_at: '2026-11-28T02:00:00Z', expected_interval_s: 86400, grace_s: 600 },
+          ],
+        });
       send(404, { code: 'NOT_FOUND', message: 'nope' });
     });
   });
@@ -153,6 +162,22 @@ describe('zevsight CLI', () => {
     expect(seen.findLast((s) => s.path.endsWith('/snooze'))!.body).toEqual({ minutes: 60 });
     const list = await zs(['-w', 'globex', 'alerts', 'list']);
     expect(list.out).toMatch(/01937a4e\tfiring\tsev2\t.+\tOps\tcheckout\/production\tCheckout errors · 5xx > 2%/);
+  });
+
+  it('checks status names each check and its target', async () => {
+    const r = await zs(['checks', 'status']);
+    expect(r.code, r.err).toBe(0);
+    expect(r.out).toMatch(/chk_api\tCheckout API\thttps:\/\/api\.shop\.test\/health\tdegraded/);
+  });
+
+  it('heartbeats status: worst first, exits 1 when one is late', async () => {
+    const r = await zs(['heartbeats', 'status']);
+    expect(r.code).toBe(1);
+    expect(r.out.split('\n')[0]).toMatch(/^hb_late\tNightly backup\tlate/);
+    expect(r.out).toMatch(/hb_ok\tHourly sync\tup\t10m ago/);
+    const late = await zs(['--json', 'hb', 'status', '--late']);
+    expect(JSON.parse(late.out).heartbeats.map((h: any) => h.heartbeat_id)).toEqual(['hb_late']);
+    expect(seen.findLast((s) => s.path === '/v1/heartbeats/status')).toBeTruthy();
   });
 
   it('incidents note posts Markdown to the backend', async () => {

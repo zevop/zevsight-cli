@@ -103,9 +103,18 @@ Acting on alerts needs a key with the **respond** permission; a read key gets a 
 ## Uptime checks
 
 ```sh
-zevsight checks status            # state, 24h/7d/30d uptime, p95 latency and regions, worst first
+zevsight checks status            # name, target, state, 24h/7d/30d uptime, p95 latency and regions, worst first
 zevsight checks status --down     # only checks that are down or degraded; exits 1 if any is down
 ```
+
+## Heartbeat state
+
+```sh
+zevsight heartbeats status        # state, last ping and next expected ping, worst first
+zevsight heartbeats status --late # only late or failed; exits 1 if any is
+```
+
+A read key is enough. States: `up`, `late` (no ping within the interval plus grace), `failed` (the last ping was a fail), `new` (never pinged), `paused`.
 
 ## For scripts and AI agents
 

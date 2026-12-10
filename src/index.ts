@@ -11,7 +11,7 @@ import { projectListCommand, projectUseCommand, workspaceListCommand, workspaceU
 import { logsContextCommand, logsSearchCommand } from './commands/logs.js';
 import { tailCommand } from './commands/tail.js';
 import { sendCommand } from './commands/send.js';
-import { heartbeatPingCommand, heartbeatRunCommand } from './commands/heartbeat.js';
+import { heartbeatPingCommand, heartbeatRunCommand, heartbeatsStatusCommand } from './commands/heartbeat.js';
 import { alertActionCommand, alertsListCommand, incidentNoteCommand } from './commands/alerts.js';
 import { checksStatusCommand } from './commands/checks.js';
 
@@ -44,6 +44,7 @@ Examples:
   $ zevsight logs search '"connection reset"' --since 2h --service checkout
   $ some-job | ZEVSIGHT_INGEST_KEY=zsi_… zevsight send --service jobs
   $ zevsight heartbeat run hb_… -- ./nightly-backup.sh
+  $ zevsight heartbeats status --late
   $ zevsight alerts list
   $ zevsight alerts ack 0193a4e8
 
@@ -140,7 +141,10 @@ program
   .action(sendCommand);
 
 // ── heartbeats ──
-const hb = program.command('heartbeat').alias('hb').description('Ping a heartbeat from cron jobs and scripts (no login needed)');
+const hb = program
+  .command('heartbeat')
+  .aliases(['hb', 'heartbeats'])
+  .description('Ping a heartbeat from cron jobs and scripts (no login needed); see their state');
 const pingCmd = (name: 'ping' | 'start' | 'fail', kind: 'ok' | 'start' | 'fail', what: string) =>
   hb
     .command(`${name} <token-or-url>`)
@@ -160,6 +164,12 @@ hb.command('run <token-or-url> <command...>')
   .addOption(new Option('--endpoint <url>', 'Ingest host for a bare token').hideHelp())
   .addOption(new Option('--region <region>').hideHelp())
   .action(heartbeatRunCommand);
+hb.command('status')
+  .description('State, last ping and next expected ping of every heartbeat (exits 1 if any is late or failed)')
+  .option('-p, --project <projects>')
+  .option('-e, --env <environments>')
+  .option('--late', 'Only heartbeats that are late or failed')
+  .action(heartbeatsStatusCommand);
 
 // ── alerts and incidents ──
 const alerts = program.command('alerts').alias('alert').description('Open alerts; acknowledge, resolve and snooze (respond keys)');

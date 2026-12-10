@@ -5,6 +5,10 @@ import { engine, session } from '../lib/session.js';
 
 interface CheckStatus {
   check_id: string;
+  /** Older engines leave these out. */
+  name?: string;
+  kind?: string;
+  target?: string;
   state: 'up' | 'degraded' | 'down' | 'unknown' | 'paused';
   since: string | null;
   regions: Record<string, { status: string; at: string; latency_ms: number; error: string | null }>;
@@ -36,9 +40,11 @@ export async function checksStatusCommand(o: { project?: string; env?: string; d
   if (ctx.json) return printJson({ checks });
   if (!checks.length) return console.log(o.down ? `${c.green('✓')} Every check is up.` : 'No uptime checks for this key.');
   table(
-    ['CHECK', 'STATE', 'SINCE', '24H', '7D', '30D', 'P95', 'REGIONS'],
+    ['CHECK', 'NAME', 'TARGET', 'STATE', 'SINCE', '24H', '7D', '30D', 'P95', 'REGIONS'],
     checks.map((x) => [
       x.check_id,
+      x.name ?? '',
+      c.dim(x.target ?? ''),
       (STATE[x.state] ?? String)(x.state),
       ago(x.since),
       pct(x.uptime['24h']),
