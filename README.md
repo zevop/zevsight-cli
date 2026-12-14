@@ -8,7 +8,7 @@ zevsight login
 zevsight tail --service api --env production --level warn
 ```
 
-Node.js 18 or newer.
+Node.js 20 or newer.
 
 ## Log in
 
@@ -66,6 +66,16 @@ zevsight send --service deploys --level warn "Rolled back 2.4.1"
 A line that is a JSON object (pino, bunyan, winston and most JSON loggers) is mapped field by field: `msg`/`message` is the message, `level` (a name or pino's number) the severity, `time`/`ts`/`timestamp` the time, `trace_id` and `span_id` the trace, other flat values become attributes and objects become fields. Anything else is sent as written; `--text` sends JSON lines as text too. `--level` sets the level for lines that don't carry one.
 
 `zevsight send` exits 1 if any line wasn't stored, and says why.
+
+## Source maps
+
+Upload a build's source maps so errors from the browser show the original file, function and line, with the code around it. Run it after the build and before deploying, with the same release your app sends:
+
+```sh
+ZEVSIGHT_INGEST_KEY=zsi_… zevsight sourcemaps upload dist --release "$GITHUB_SHA" --delete
+```
+
+Every `.map` under the folder is uploaded for the built file next to it (`dist/assets/index-D1x.js.map` is `assets/index-D1x.js`). `--url-prefix` names where the folder is served when it isn't the site root. `--delete` removes the maps afterwards, so they are never deployed. The release defaults to `ZEVSIGHT_RELEASE`, then the commit your CI builds (Vercel, GitHub Actions, Cloudflare Pages, Netlify). Use an ingest token kept as a CI secret, never a client key (`zsc_…`). With Vite, the plugin in `@zevsight/browser/vite` does all of this during the build.
 
 ## Heartbeats from cron
 
@@ -128,7 +138,8 @@ A read key is enough. States: `up`, `late` (no ping within the interval plus gra
 | Variable | |
 |---|---|
 | `ZEVSIGHT_API_KEY` | Use this API key instead of a saved login |
-| `ZEVSIGHT_INGEST_KEY` | Ingest token for `zevsight send` |
+| `ZEVSIGHT_INGEST_KEY` | Ingest token for `zevsight send` and `zevsight sourcemaps upload` |
+| `ZEVSIGHT_RELEASE` | Release for `sourcemaps upload` (default: the CI commit) |
 | `ZEVSIGHT_SERVICE`, `ZEVSIGHT_ENVIRONMENT` | Defaults for `send --service` and `--env` |
 | `ZEVSIGHT_ENDPOINT` | Ingest host (default `https://ingest.zevsight.com`) |
 | `ZEVSIGHT_ENGINE_URL` | Query and live tail host (default: the key's region, `https://eu.zevsight.com`) |

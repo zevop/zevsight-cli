@@ -11,6 +11,7 @@ import { projectListCommand, projectUseCommand, workspaceListCommand, workspaceU
 import { logsContextCommand, logsSearchCommand } from './commands/logs.js';
 import { tailCommand } from './commands/tail.js';
 import { sendCommand } from './commands/send.js';
+import { sourcemapsUploadCommand } from './commands/sourcemaps.js';
 import { heartbeatPingCommand, heartbeatRunCommand, heartbeatsStatusCommand } from './commands/heartbeat.js';
 import { alertActionCommand, alertsListCommand, incidentNoteCommand } from './commands/alerts.js';
 import { checksStatusCommand } from './commands/checks.js';
@@ -43,6 +44,7 @@ Examples:
   $ zevsight tail --service api --env production --level warn
   $ zevsight logs search '"connection reset"' --since 2h --service checkout
   $ some-job | ZEVSIGHT_INGEST_KEY=zsi_… zevsight send --service jobs
+  $ zevsight sourcemaps upload dist --release "$GITHUB_SHA" --delete
   $ zevsight heartbeat run hb_… -- ./nightly-backup.sh
   $ zevsight heartbeats status --late
   $ zevsight alerts list
@@ -50,7 +52,8 @@ Examples:
 
 Environment:
   ZEVSIGHT_API_KEY      use this API key instead of a saved login (CI, agents)
-  ZEVSIGHT_INGEST_KEY   ingest token for \`zevsight send\`
+  ZEVSIGHT_INGEST_KEY   ingest token for \`zevsight send\` and \`sourcemaps upload\`
+  ZEVSIGHT_RELEASE      release for \`sourcemaps upload\` (default: the CI commit)
   ZEVSIGHT_ENDPOINT     ingest host (default https://ingest.zevsight.com)
   ZEVSIGHT_ENGINE_URL   query and tail host (default: the key's region, e.g. https://eu.zevsight.com)
   ZEVSIGHT_API_URL      control-plane API (default https://api.zevsight.com)
@@ -139,6 +142,21 @@ program
   .addOption(new Option('--endpoint <url>', 'Ingest host (default ZEVSIGHT_ENDPOINT or https://ingest.zevsight.com)'))
   .addOption(new Option('--region <region>', 'Data region of the ingest token (default eu)').hideHelp())
   .action(sendCommand);
+
+// ── source maps ──
+const sm = program.command('sourcemaps').description('Upload source maps so errors show the original code');
+sm.command('upload <dir>')
+  .description('Upload every .map in a build folder for one release, with ZEVSIGHT_INGEST_KEY')
+  .option('-r, --release <release>', 'The release your app sends with its errors (default ZEVSIGHT_RELEASE or the CI commit)')
+  .option('--dist <dist>', 'Tells builds of one release apart (iOS and Android)')
+  .option('--url-prefix <path>', 'Where the folder is served, when not at the site root (e.g. assets/)')
+  .option('--delete', 'Delete the maps after uploading, so they are never deployed')
+  .addOption(new Option('--endpoint <url>', 'Ingest host (default ZEVSIGHT_ENDPOINT or https://ingest.zevsight.com)'))
+  .addOption(new Option('--region <region>', 'Data region of the ingest token (default eu)').hideHelp())
+  .addHelpText('after', `
+Example (after the build, before deploying):
+  $ ZEVSIGHT_INGEST_KEY=zsi_… zevsight sourcemaps upload dist --release "$GITHUB_SHA" --delete`)
+  .action(sourcemapsUploadCommand);
 
 // ── heartbeats ──
 const hb = program
